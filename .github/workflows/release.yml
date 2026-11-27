@@ -1,6 +1,7 @@
 name: Release
 
-# 打一个 v* 的 tag 就会触发；也可以到 Actions 页面手动跑一次。
+# 打一个 v* 的 tag 就会触发并直接公开发布；也可以到 Actions 页面手动跑一次。
+# tag 必须与 tauri.conf.json 的 version 一致，否则会另建一个 v<version> 的 Release。
 on:
   push:
     tags:
@@ -71,6 +72,6 @@ jobs:
             yt-dlp 的源码：<https://github.com/yt-dlp/yt-dlp>
 
             Windows 会提示"未知发布者"，因为安装包没有代码签名证书。
-          # 先出草稿：自动打出来的包最好人工确认过再公开
-          releaseDraft: true
+          # 直接公开：应用内更新只认已公开的最新版本，草稿对它不可见
+          releaseDraft: false
           prerelease: false
