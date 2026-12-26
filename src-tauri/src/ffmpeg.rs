@@ -111,12 +111,14 @@ fn download(
 /// 用系统自带的 `tar`（bsdtar，Windows 10 1803 起内置）解 zip，
 /// 免得为一次解压引入 zip crate。
 fn extract(zip: &Path, into: &Path) -> Result<(), String> {
-    let out = std::process::Command::new("tar")
-        .arg("-xf")
+    let mut cmd = std::process::Command::new("tar");
+    cmd.arg("-xf")
         .arg(zip)
         .arg("-C")
         .arg(into)
-        .stdin(std::process::Stdio::null())
+        .stdin(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    let out = cmd
         .output()
         .map_err(|e| format!("无法调用系统 tar 解压：{e}"))?;
     if !out.status.success() {

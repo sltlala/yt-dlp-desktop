@@ -354,23 +354,23 @@ pub async fn check_browser(browser: &str) -> BrowserProbe {
         return BrowserProbe::Other("未找到可用的 yt-dlp".into());
     };
 
-    let out = tokio::process::Command::new(exe)
-        .args([
-            "--cookies-from-browser",
-            browser,
-            "--simulate",
-            "--no-warnings",
-            "--no-colors",
-            "--socket-timeout",
-            "5",
-            // 这个域名不会被解析，用来让 yt-dlp 快速走完 cookie 阶段后退出
-            "https://cookie-probe.invalid/",
-        ])
-        .stdin(Stdio::null())
-        .env("PYTHONIOENCODING", "utf-8")
-        .env("PYTHONUTF8", "1")
-        .output()
-        .await;
+    let mut cmd = tokio::process::Command::new(exe);
+    cmd.args([
+        "--cookies-from-browser",
+        browser,
+        "--simulate",
+        "--no-warnings",
+        "--no-colors",
+        "--socket-timeout",
+        "5",
+        // 这个域名不会被解析，用来让 yt-dlp 快速走完 cookie 阶段后退出
+        "https://cookie-probe.invalid/",
+    ])
+    .stdin(Stdio::null())
+    .env("PYTHONIOENCODING", "utf-8")
+    .env("PYTHONUTF8", "1");
+    crate::proc::hide_tokio(&mut cmd);
+    let out = cmd.output().await;
 
     match out {
         Ok(o) => classify_browser_probe(

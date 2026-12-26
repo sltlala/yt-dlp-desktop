@@ -128,8 +128,10 @@ pub fn current() -> SystemProxy {
     #[cfg(windows)]
     {
         let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
-        let out = Command::new("reg")
-            .args(["query", key])
+        let mut cmd = Command::new("reg");
+        cmd.args(["query", key]);
+        crate::proc::hide_std(&mut cmd);
+        let out = cmd
             .output()
             .ok()
             .filter(|o| o.status.success())

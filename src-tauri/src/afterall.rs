@@ -190,12 +190,7 @@ fn execute(app: &AppHandle, mode: Mode) {
     crate::logfile::info(format!("全部下载完成，执行：{exe} {}", args.join(" ")));
     let mut cmd = std::process::Command::new(exe);
     cmd.args(args);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
+    crate::proc::hide_std(&mut cmd);
     if let Err(e) = cmd.spawn() {
         crate::logfile::error(format!("执行{exe}失败：{e}"));
     }

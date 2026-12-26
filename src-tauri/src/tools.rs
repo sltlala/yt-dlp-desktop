@@ -56,13 +56,12 @@ pub async fn probe_formats(
         None,
         runner::impersonate_of(&settings),
     );
-    let out = tokio::process::Command::new(exe)
-        .args(&args)
+    let mut cmd = tokio::process::Command::new(exe);
+    cmd.args(&args)
         .env("PYTHONIOENCODING", "utf-8")
-        .env("PYTHONUTF8", "1")
-        .output()
-        .await
-        .map_err(|e| e.to_string())?;
+        .env("PYTHONUTF8", "1");
+    crate::proc::hide_tokio(&mut cmd);
+    let out = cmd.output().await.map_err(|e| e.to_string())?;
 
     // `--dump-single-json` 的 JSON 走 stdout，是 UTF-8
     // （控制台乱码那件事只影响 stderr 的人读文本，见 HANDOFF §3.7）。
@@ -337,11 +336,10 @@ pub async fn ytdlp_info(state: State<'_, AppState>) -> Result<Value, String> {
     let Some(exe) = paths::resolve_ytdlp() else {
         return Ok(json!({ "found": false }));
     };
-    let out = tokio::process::Command::new(&exe)
-        .arg("--version")
-        .output()
-        .await
-        .map_err(|e| e.to_string())?;
+    let mut cmd = tokio::process::Command::new(&exe);
+    cmd.arg("--version");
+    crate::proc::hide_tokio(&mut cmd);
+    let out = cmd.output().await.map_err(|e| e.to_string())?;
     let version = crate::text::decode_console(&out.stdout).trim().to_string();
     Ok(json!({
         "found": true,

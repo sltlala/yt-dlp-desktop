@@ -129,11 +129,12 @@ fn push_warning(app: &AppHandle, id: &str, msg: impl Into<String>) {
 fn kill_tree(pid: u32) {
     #[cfg(windows)]
     {
-        let _ = std::process::Command::new("taskkill")
-            .args(["/PID", &pid.to_string(), "/T", "/F"])
+        let mut cmd = std::process::Command::new("taskkill");
+        cmd.args(["/PID", &pid.to_string(), "/T", "/F"])
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+            .stderr(Stdio::null());
+        crate::proc::hide_std(&mut cmd);
+        let _ = cmd.status();
     }
     #[cfg(unix)]
     {
@@ -279,6 +280,7 @@ pub async fn run_download(app: AppHandle, task_id: String) {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
+    crate::proc::hide_tokio(&mut cmd);
 
     let mut child = match cmd.spawn() {
         Ok(c) => c,
@@ -801,13 +803,13 @@ async fn probe_once(
     );
     log_command("探测", task_id, exe, &args);
 
-    let out = tokio::process::Command::new(exe)
-        .args(&args)
+    let mut cmd = tokio::process::Command::new(exe);
+    cmd.args(&args)
         .stdin(Stdio::null())
         .env("PYTHONIOENCODING", "utf-8")
-        .env("PYTHONUTF8", "1")
-        .output()
-        .await;
+        .env("PYTHONUTF8", "1");
+    crate::proc::hide_tokio(&mut cmd);
+    let out = cmd.output().await;
 
     match out {
         Ok(o) if o.status.success() => {
@@ -857,11 +859,13 @@ pub(crate) async fn probe_feed(
     args.splice(at..at, ["--playlist-end".to_string(), limit.to_string()]);
     log_command("订阅检查", "-", &exe, &args);
 
-    let o = tokio::process::Command::new(&exe)
-        .args(&args)
+    let mut cmd = tokio::process::Command::new(&exe);
+    cmd.args(&args)
         .stdin(Stdio::null())
         .env("PYTHONIOENCODING", "utf-8")
-        .env("PYTHONUTF8", "1")
+        .env("PYTHONUTF8", "1");
+    crate::proc::hide_tokio(&mut cmd);
+    let o = cmd
         .output()
         .await
         .map_err(|e| format!("无法启动 yt-dlp：{e}"))?;

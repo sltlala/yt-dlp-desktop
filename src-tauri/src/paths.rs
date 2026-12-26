@@ -179,12 +179,13 @@ static RESOLVED_FFMPEG: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::ne
 /// 而 Tauri 的 `externalBin` **只复制那一个文件**——所以这种副本一旦排在
 /// 查找顺序前面，就会**遮蔽掉 PATH 上完好的安装**。
 fn probe_works(exe: &std::path::Path) -> bool {
-    std::process::Command::new(exe)
-        .arg("--version")
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("--version")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .output()
+        .stderr(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    cmd.output()
         .map(|o| {
             o.status.success()
                 && ytdlp_core::looks_like_version(&crate::text::decode_console(&o.stdout))
@@ -197,12 +198,13 @@ fn probe_works(exe: &std::path::Path) -> bool {
 /// 它和 yt-dlp 一样是「文件在 ≠ 能跑」：缺 DLL 的副本 `--version` 会失败。
 /// 输出形如 `aria2 version 1.37.0`，用它把冒牌货挡掉。
 fn probe_aria2c(exe: &std::path::Path) -> bool {
-    std::process::Command::new(exe)
-        .arg("--version")
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("--version")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .output()
+        .stderr(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    cmd.output()
         .map(|o| {
             o.status.success()
                 && crate::text::decode_console(&o.stdout)
@@ -214,12 +216,13 @@ fn probe_aria2c(exe: &std::path::Path) -> bool {
 
 /// ffmpeg 的可用性验证。输出首行形如 `ffmpeg version 7.1-...`。
 fn probe_ffmpeg(exe: &std::path::Path) -> bool {
-    std::process::Command::new(exe)
-        .arg("-version")
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("-version")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .output()
+        .stderr(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    cmd.output()
         .map(|o| {
             o.status.success()
                 && crate::text::decode_console(&o.stdout)
@@ -269,10 +272,10 @@ fn resolve_tool(
     }
 
     // PATH 上可能有 locate 没覆盖到的写法，最后再用 shell 找一次
-    if let Ok(out) = std::process::Command::new(if cfg!(windows) { "where" } else { "which" })
-        .arg(tool.exe_name())
-        .output()
-    {
+    let mut finder = std::process::Command::new(if cfg!(windows) { "where" } else { "which" });
+    finder.arg(tool.exe_name());
+    crate::proc::hide_std(&mut finder);
+    if let Ok(out) = finder.output() {
         for line in crate::text::decode_console(&out.stdout).lines() {
             let p = PathBuf::from(line.trim());
             if p.is_file() && verify(&p) {
@@ -328,10 +331,12 @@ pub fn ffmpeg_status() -> (Option<String>, Option<String>) {
     let Some(p) = resolve_ffmpeg() else {
         return (None, None);
     };
-    let version = std::process::Command::new(&p)
-        .arg("-version")
+    let mut cmd = std::process::Command::new(&p);
+    cmd.arg("-version")
         .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    let version = cmd
         .output()
         .ok()
         .map(|o| crate::text::decode_console(&o.stdout))
@@ -349,10 +354,12 @@ pub fn aria2c_status() -> (Option<String>, Option<String>) {
     let Some(p) = resolve_aria2c() else {
         return (None, None);
     };
-    let version = std::process::Command::new(&p)
-        .arg("--version")
+    let mut cmd = std::process::Command::new(&p);
+    cmd.arg("--version")
         .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    let version = cmd
         .output()
         .ok()
         .map(|o| crate::text::decode_console(&o.stdout))

@@ -15,6 +15,7 @@ mod files;
 mod logfile;
 mod net;
 mod paths;
+mod proc;
 mod push;
 mod runner;
 mod scheduler;

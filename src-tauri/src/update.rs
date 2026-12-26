@@ -199,11 +199,10 @@ pub fn apply(proxy: Option<&str>) -> Result<String, String> {
 
 /// 跑一次 `--version`，返回有效版本号。
 fn version_of(exe: &Path) -> Option<String> {
-    let out = std::process::Command::new(exe)
-        .arg("--version")
-        .stdin(std::process::Stdio::null())
-        .output()
-        .ok()?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("--version").stdin(std::process::Stdio::null());
+    crate::proc::hide_std(&mut cmd);
+    let out = cmd.output().ok()?;
     if !out.status.success() {
         return None;
     }
