@@ -1006,7 +1006,7 @@ export const api = isTauri()
       testProxy: () => mock().testProxy(),
       checkYtdlpUpdate: () => mock().checkYtdlpUpdate(),
       checkAppUpdate: async (): Promise<AppUpdateInfo> => ({
-        current: '0.2.0',
+        current: '0.3.0',
         latest: null,
         notes: null,
       }),
